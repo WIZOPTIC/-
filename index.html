@@ -2319,16 +2319,30 @@ window.printPickingList = function() {
 };
 
 // 거래명세표 생성
-window.generateStatement = function() {
+window.generateStatement = async function() {
   const clientId=document.getElementById('stmtClient').value;
   const date=document.getElementById('stmtDate').value;
   if(!clientId||!date){alert('날짜와 거래처를 선택해주세요');return;}
   const client=window.dbClients.find(c=>c.id===clientId);
-  const daySales=window.dbSales.filter(s=>s.date===date&&s.clientId===clientId&&(s.type==='sale'||!s.type));
-  const dayReturns=window.dbSales.filter(s=>s.date===date&&s.clientId===clientId&&s.type==='return');
+  // ✅ 전잔금을 정확한 "그 날짜 기준" 잔액으로 계산하기 위해, 화면에 캐시된 일부 기간(window.dbSales)이 아니라
+  //    해당 거래처의 전체 거래내역을 직접 조회함 (늦게 입력한 과거/미래 날짜 거래가 섞여 있어도 정확하게 처리됨)
+  let allTx;
+  try{
+    showLoading(true);
+    const qAll=query(collection(db,'sales'),where('clientId','==',clientId));
+    const snap=await getDocs(qAll);
+    allTx=snap.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){
+    showLoading(false);
+    alert('거래 내역을 불러오는 중 오류가 발생했습니다: '+e.message);
+    return;
+  }
+  showLoading(false);
+  const daySales=allTx.filter(s=>s.date===date&&(s.type==='sale'||!s.type));
+  const dayReturns=allTx.filter(s=>s.date===date&&s.type==='return');
   if(!daySales.length&&!dayReturns.length){alert('해당 날짜에 매출/반품 내역이 없습니다');return;}
   // 당일 입금액 조회
-  const dayPayments=window.dbSales.filter(s=>s.date===date&&s.clientId===clientId&&s.type==='payment');
+  const dayPayments=allTx.filter(s=>s.date===date&&s.type==='payment');
   const dayPaymentTotal=dayPayments.reduce((s,p)=>s+(p.amount||p.total||0),0);
   // 브랜드별 합산 (매출)
   const brandMap={};
@@ -2349,7 +2363,14 @@ window.generateStatement = function() {
   const returnTotal=Object.values(returnMap).reduce((s,r)=>s+r.total,0);
   const grandTotal=saleTotal-returnTotal;
   const ci=window.companyInfo||{};
-  const prevAr=(client.ar||0)-grandTotal+dayPaymentTotal;
+  // ✅ 전잔금 = 초기미수금 + 그 날짜 "이전"의 모든 거래(매출-반품-입금)를 전부 반영한 실제 시점 잔액
+  //    (그 날짜 이후에 입력된 거래, 입력 순서와 무관하게 항상 정확함)
+  let prevAr=client.arInit||0;
+  allTx.filter(s=>s.date<date).forEach(s=>{
+    if(s.type==='sale'||!s.type) prevAr+=s.total||0;
+    else if(s.type==='return') prevAr-=s.total||0;
+    else if(s.type==='payment') prevAr-=(s.amount||s.total||0);
+  });
   const janggeum=prevAr+grandTotal-dayPaymentTotal;
   window.stmtData={client,date,rows,grandTotal,prevAr,dayPaymentTotal,janggeum,ci,stmtNo:'WO-'+date.replace(/-/g,'') + '-' + Math.random().toString(36).substring(2,6).toUpperCase()};
 
