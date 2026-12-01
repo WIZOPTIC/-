@@ -504,18 +504,22 @@ input[type="date"].field-input{color:#222;-webkit-text-fill-color:#222;font-size
     <!-- 일계표 카드 -->
     <div id="dailySummaryCard" style="display:none;margin:10px 12px;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;">
       <div id="dailySummaryTitle" style="background:#1D9E75;color:white;padding:9px 14px;font-size:13px;font-weight:700;letter-spacing:0.5px;"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #f0f0f0;">
-        <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #f0f0f0;">
+        <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;border-bottom:1px solid #f0f0f0;">
           <div style="font-size:11px;color:#888;margin-bottom:3px;">매출</div>
           <div id="dailySale" style="font-size:15px;font-weight:700;color:#1D9E75;">₩0</div>
         </div>
-        <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;">
+        <div style="padding:10px 12px;text-align:right;border-bottom:1px solid #f0f0f0;">
           <div style="font-size:11px;color:#888;margin-bottom:3px;">반품</div>
           <div id="dailyReturn" style="font-size:15px;font-weight:700;color:#e53935;">₩0</div>
         </div>
-        <div style="padding:10px 12px;text-align:right;">
+        <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;">
           <div style="font-size:11px;color:#888;margin-bottom:3px;">입금</div>
           <div id="dailyPayment" style="font-size:15px;font-weight:700;color:#1976D2;">₩0</div>
+        </div>
+        <div style="padding:10px 12px;text-align:right;">
+          <div style="font-size:11px;color:#888;margin-bottom:3px;">마진</div>
+          <div id="dailyMargin" style="font-size:15px;font-weight:700;color:#1D9E75;">₩0</div>
         </div>
       </div>
       <div id="dailyBrandList" style="border-top:1px solid #f0f0f0;padding-bottom:6px;"></div>
@@ -784,6 +788,14 @@ input[type="date"].field-input{color:#222;-webkit-text-fill-color:#222;font-size
       <div class="field-label">주소</div><input class="field-input" id="cfg_addr" placeholder="인천 서구 원당대로 840번길 55층" />
       <div class="field-label">이메일</div><input class="field-input" id="cfg_email" placeholder="회사 이메일" />
       <button class="btn btn-primary" style="margin:8px 0 0;" onclick="saveSettings()">💾 저장</button>
+    </div>
+    <div style="margin:12px;background:white;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+      <div style="font-size:15px;font-weight:700;color:#1D9E75;margin-bottom:8px;">📦 데이터 백업</div>
+      <div style="font-size:13px;color:#888;margin-bottom:12px;">거래처·상품·전체 매출/입금/반품 내역을 엑셀 파일로 내려받습니다. 만일을 대비해 가끔 한 번씩 받아두는 걸 추천드려요.</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" style="flex:1;margin:0;" onclick="downloadFullBackup()">⬇️ 다운로드</button>
+        <button class="btn btn-blue" style="flex:1;margin:0;" onclick="emailFullBackup()">✉️ 메일로 보내기</button>
+      </div>
     </div>
     <div style="margin:12px;background:white;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);border:2px solid #ffebee;">
       <div style="font-size:15px;font-weight:700;color:#e53935;margin-bottom:8px;">⚠️ 위험 구역</div>
@@ -1845,25 +1857,27 @@ window.renderLedger = async function(skipFetch) {
   const buildBrandSummary = (salesArr) => {
     const brandMap={};
     salesArr.filter(s=>s.type==='sale'||!s.type).forEach(s=>(s.items||[]).forEach(it=>{
-      const k=it.brand||it.name||'-';
-      if(!brandMap[k])brandMap[k]={qty:0,total:0,isReturn:false};
+      const brand=it.brand||it.name||'-';
+      const k=brand;
+      if(!brandMap[k])brandMap[k]={brand,qty:0,total:0,isReturn:false};
       brandMap[k].qty+=it.qty; brandMap[k].total+=it.qty*it.price;
     }));
     salesArr.filter(s=>s.type==='return').forEach(s=>(s.items||[]).forEach(it=>{
-      const k=(it.brand||it.name||'-')+' (반품)';
-      if(!brandMap[k])brandMap[k]={qty:0,total:0,isReturn:true};
+      const brand=it.brand||it.name||'-';
+      const k=brand+'__return';
+      if(!brandMap[k])brandMap[k]={brand,qty:0,total:0,isReturn:true};
       brandMap[k].qty+=it.qty; brandMap[k].total+=it.qty*it.price;
     }));
-    return Object.entries(brandMap).sort((a,b)=>b[1].total-a[1].total);
+    return Object.values(brandMap).sort((a,b)=>b.total-a.total);
   };
 
   const renderBrandList = (brands) => {
     if(!brands.length) return '<div style="padding:10px 14px;font-size:12px;color:#bbb;text-align:center;">판매 내역 없음</div>';
-    return brands.map(([name,v])=>`
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #f0f0f0;">
-        <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;">
-          <div style="font-size:11px;color:#888;margin-bottom:3px;">품목</div>
-          <div style="font-size:15px;font-weight:600;color:${v.isReturn?'#e53935':'#222'};">${name}</div>
+    return brands.map(v=>`
+      <div style="display:grid;grid-template-columns:1.3fr 0.7fr 1fr;border-top:1px solid #f0f0f0;">
+        <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;overflow:hidden;">
+          <div style="font-size:11px;color:#888;margin-bottom:3px;">품목${v.isReturn?' <span style="color:#e53935;font-weight:700;">(반품)</span>':''}</div>
+          <div style="font-size:15px;font-weight:600;color:${v.isReturn?'#e53935':'#222'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.brand}</div>
         </div>
         <div style="padding:10px 12px;text-align:right;border-right:1px solid #f0f0f0;">
           <div style="font-size:11px;color:#888;margin-bottom:3px;">수량</div>
@@ -1880,16 +1894,26 @@ window.renderLedger = async function(skipFetch) {
     const daySales=filtered.filter(s=>s.type==='sale'||!s.type).reduce((a,s)=>a+s.total,0);
     const dayReturn=filtered.filter(s=>s.type==='return').reduce((a,s)=>a+s.total,0);
     const dayPayment=filtered.filter(s=>s.type==='payment').reduce((a,s)=>a+s.total,0);
+    const dayCostSale=filtered.filter(s=>s.type==='sale'||!s.type).reduce((a,s)=>a+(s.cost||0),0);
+    const dayCostReturn=filtered.filter(s=>s.type==='return').reduce((a,s)=>a+(s.cost||0),0);
+    const dayMargin=(daySales-dayReturn)-(dayCostSale-dayCostReturn);
     dTitle.textContent=from+' 일계표';
     document.getElementById('dailySale').textContent=daySales>0?fmt(daySales):'-';
     document.getElementById('dailyReturn').textContent=dayReturn>0?fmt(dayReturn):'-';
     document.getElementById('dailyPayment').textContent=dayPayment>0?fmt(dayPayment):'-';
+    document.getElementById('dailyMargin').textContent=(daySales||dayReturn)?(dayMargin<0?'-':'')+fmt(Math.abs(dayMargin)):'-';
+    document.getElementById('dailyMargin').style.color=dayMargin<0?'#e53935':'#1D9E75';
     document.getElementById('dailyBrandList').innerHTML=renderBrandList(buildBrandSummary(filtered));
   } else {
+    const tCostSale=todaySales.filter(s=>s.type==='sale'||!s.type).reduce((a,s)=>a+(s.cost||0),0);
+    const tCostReturn=todaySales.filter(s=>s.type==='return').reduce((a,s)=>a+(s.cost||0),0);
+    const tMargin=(tSale-tReturn)-(tCostSale-tCostReturn);
     dTitle.textContent=today+' 일계표';
     document.getElementById('dailySale').textContent=tSale>0?fmt(tSale):'-';
     document.getElementById('dailyReturn').textContent=tReturn>0?fmt(tReturn):'-';
     document.getElementById('dailyPayment').textContent=tPayment>0?fmt(tPayment):'-';
+    document.getElementById('dailyMargin').textContent=(tSale||tReturn)?(tMargin<0?'-':'')+fmt(Math.abs(tMargin)):'-';
+    document.getElementById('dailyMargin').style.color=tMargin<0?'#e53935':'#1D9E75';
     document.getElementById('dailyBrandList').innerHTML=renderBrandList(buildBrandSummary(todaySales));
   }
   dCard.style.display='block';
@@ -3981,6 +4005,92 @@ window.doResetAllData = async function() {
 };
 
 // ===== 데이터 다운로드 =====
+// ===== 전체 데이터 백업 (거래처+상품+전체 매출/입금/반품 내역을 엑셀 한 파일로) =====
+// 백업용 엑셀 워크북 생성 (다운로드/메일전송 공용)
+async function buildBackupWorkbook() {
+  const clients = window.dbClients||[];
+  const products = window.dbProducts||[];
+  const allSalesSnap = await getDocs(collection(db,'sales'));
+  const allSales = allSalesSnap.docs.map(d=>({id:d.id,...d.data()}))
+    .sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.timestamp||'').localeCompare(b.timestamp||''));
+
+  const wb = XLSX.utils.book_new();
+
+  const clientRows=[['거래처명','도시','사업자번호','대표자','전화','휴대폰','주소','이메일','초기미수금','현재미수금']];
+  clients.forEach(c=>clientRows.push([c.name||'',c.city||'',c.biz||'',c.ceo||'',c.tel||'',c.mobile||'',c.addr||'',c.email||'',c.arInit||0,c.ar||0]));
+  const wsClients=XLSX.utils.aoa_to_sheet(clientRows);
+  wsClients['!cols']=[{wch:16},{wch:8},{wch:14},{wch:10},{wch:14},{wch:14},{wch:30},{wch:20},{wch:12},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,wsClients,'거래처');
+
+  const productRows=[['바코드','고유번호','브랜드(상품명)','모델번호','컬러번호','원가','판매가','재고']];
+  products.forEach(p=>productRows.push([p.barcode||p.id||'',p.uid||'',p.brand||p.name||'',p.modelNo||'',p.color||p.colorno||p.colorNo||'',p.cost||0,p.price||0,p.stock||0]));
+  const wsProducts=XLSX.utils.aoa_to_sheet(productRows);
+  wsProducts['!cols']=[{wch:16},{wch:10},{wch:16},{wch:12},{wch:10},{wch:8},{wch:16},{wch:8}];
+  XLSX.utils.book_append_sheet(wb,wsProducts,'상품');
+
+  const tLabel={sale:'매출',payment:'입금',return:'반품'};
+  const saleRows=[['날짜','구분','거래처','품목','수량','단가','금액','원가','메모']];
+  allSales.forEach(s=>{
+    const label=tLabel[s.type]||'매출';
+    if(s.items && s.items.length){
+      s.items.forEach(it=>{
+        saleRows.push([s.date||'',label,s.clientName||'',it.brand||it.name||'',it.qty||0,it.price||0,(it.qty||0)*(it.price||0),(it.qty||0)*(it.cost||0),s.memo||'']);
+      });
+    } else {
+      saleRows.push([s.date||'',label,s.clientName||'','','','',s.total||0,s.cost||0,s.memo||'']);
+    }
+  });
+  const wsSales=XLSX.utils.aoa_to_sheet(saleRows);
+  wsSales['!cols']=[{wch:11},{wch:7},{wch:16},{wch:16},{wch:7},{wch:10},{wch:12},{wch:12},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,wsSales,'매출내역');
+
+  return {wb, counts:{clients:clients.length, products:products.length, sales:allSales.length}};
+}
+
+window.downloadFullBackup = async function() {
+  showLoading(true);
+  try {
+    const {wb, counts} = await buildBackupWorkbook();
+    XLSX.writeFile(wb, `판매관리_전체백업_${new Date().toISOString().slice(0,10)}.xlsx`);
+    showLoading(false);
+    showToast(`✅ 백업 완료 (거래처 ${counts.clients}건, 상품 ${counts.products}건, 거래내역 ${counts.sales}건)`);
+  } catch(e) {
+    showLoading(false);
+    alert('백업 중 오류가 발생했습니다: '+e.message);
+  }
+};
+
+// ✅ 백업 파일을 메일로 보내기: 휴대폰에서는 공유하기(파일 자동 첨부)로, 안 되는 환경(PC 등)에서는
+//    파일을 다운로드하고 메일 앱을 열어줌(직접 첨부 필요)
+window.emailFullBackup = async function() {
+  showLoading(true);
+  try {
+    const {wb, counts} = await buildBackupWorkbook();
+    const fileName = `판매관리_전체백업_${new Date().toISOString().slice(0,10)}.xlsx`;
+    const arrayBuf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+    const blob = new Blob([arrayBuf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const subject = `[판매관리] 데이터 백업 ${new Date().toISOString().slice(0,10)}`;
+    const bodyText = `거래처 ${counts.clients}건, 상품 ${counts.products}건, 거래내역 ${counts.sales}건이 담긴 백업 파일입니다.`;
+
+    let file=null;
+    try{ file=new File([blob], fileName, {type:blob.type}); }catch(e){}
+
+    if(file && navigator.canShare && navigator.canShare({files:[file]})){
+      showLoading(false);
+      await navigator.share({files:[file], title:subject, text:bodyText});
+      return;
+    }
+    // 공유하기(파일 첨부)가 안 되는 환경: 파일은 다운로드해두고, 메일 앱은 따로 열어서 수동 첨부 안내
+    XLSX.writeFile(wb, fileName);
+    const to = (window.companyInfo && window.companyInfo.email) || '';
+    window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText+'\n\n(방금 다운로드된 '+fileName+' 파일을 메일에 직접 첨부해주세요.)')}`;
+    showLoading(false);
+  } catch(e) {
+    showLoading(false);
+    alert('메일 보내기 중 오류가 발생했습니다: '+e.message);
+  }
+};
+
 window.downloadClientData = function() {
   const clients = window.dbClients;
   if(!clients||!clients.length){ alert('등록된 거래처가 없습니다.'); return; }
