@@ -797,11 +797,13 @@ input[type="date"].field-input{color:#222;-webkit-text-fill-color:#222;font-size
         <button class="btn btn-blue" style="flex:1;margin:0;" onclick="emailFullBackup()">✉️ 메일로 보내기</button>
       </div>
     </div>
-    <div style="margin:12px;background:white;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);border:2px solid #ffebee;">
-      <div style="font-size:15px;font-weight:700;color:#e53935;margin-bottom:8px;">⚠️ 위험 구역</div>
+    <div style="margin:12px;background:white;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+      <button class="btn btn-secondary" style="margin:0;" onclick="recalibrateAllAR()">🔄 전체 미수금 재계산</button>
+      <!-- ⚠️ 전체 데이터 초기화: 사용자 요청으로 실수 방지 차원에서 임시로 숨김(2026-12-01). 다시 보이게 하려면 아래 주석을 해제하세요.
+      <div style="font-size:15px;font-weight:700;color:#e53935;margin:16px 0 8px;">⚠️ 위험 구역</div>
       <div style="font-size:13px;color:#888;margin-bottom:12px;">모든 거래처, 상품, 매출 데이터를 완전히 삭제합니다. 복구가 불가능합니다.</div>
-      <button class="btn btn-secondary" style="margin:8px 0 0;" onclick="recalibrateAllAR()">🔄 전체 미수금 재계산</button>
-      <button class="btn btn-red" style="margin:8px 0 0;" onclick="resetAllData()">🗑️ 전체 데이터 초기화</button>
+      <button class="btn btn-red" style="margin:0;" onclick="resetAllData()">🗑️ 전체 데이터 초기화</button>
+      -->
       <button class="btn btn-secondary" style="margin:8px 0 0;" onclick="doLogout()">🚪 로그아웃</button>
     </div>
   </div>
