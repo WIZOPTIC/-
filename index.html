@@ -1980,18 +1980,18 @@ window.renderLedger = async function(skipFetch) {
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;background:#f8f9fb;border-radius:10px;overflow:hidden;margin-bottom:6px;">
             <div style="text-align:center;padding:10px 4px;">
               <div style="font-size:10px;color:#888;margin-bottom:4px;">매출</div>
-              <div style="font-size:13px;font-weight:700;color:#1D9E75;">${fmtShort(net)}</div>
+              <div style="font-size:13px;font-weight:700;color:#1D9E75;">${fmt(net)}</div>
             </div>
             <div style="text-align:center;padding:10px 4px;border-left:1px solid #eee;border-right:1px solid #eee;">
               <div style="font-size:10px;color:#888;margin-bottom:4px;">입금</div>
-              <div style="font-size:13px;font-weight:700;color:#1976D2;">${fmtShort(v.payments)}</div>
+              <div style="font-size:13px;font-weight:700;color:#1976D2;">${fmt(v.payments)}</div>
             </div>
             <div style="text-align:center;padding:10px 4px;">
               <div style="font-size:10px;color:#888;margin-bottom:4px;">미수</div>
-              <div style="font-size:13px;font-weight:700;color:${arColor};">${fmtShort(Math.abs(ar))}</div>
+              <div style="font-size:13px;font-weight:700;color:${arColor};">${fmt(Math.abs(ar))}</div>
             </div>
           </div>
-          ${v.returns>0?`<div style="font-size:11px;color:#aaa;">매출 ${fmtShort(v.sales)} · 반품 ${fmtShort(v.returns)} &nbsp;▸ 상세</div>`:`<div style="font-size:11px;color:#aaa;">▸ 상세보기</div>`}
+          ${v.returns>0?`<div style="font-size:11px;color:#aaa;">매출 ${fmt(v.sales)} · 반품 ${fmt(v.returns)} &nbsp;▸ 상세</div>`:`<div style="font-size:11px;color:#aaa;">▸ 상세보기</div>`}
         </div>`;
       }).join('')+'</div>'):'<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">검색 결과가 없습니다</div></div>';
   } else if(tab==='byProduct'){
