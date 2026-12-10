@@ -321,6 +321,43 @@ button,input,select{font-family:inherit}button{transition:background .15s,color 
 #pc-nav{display:block}
 }
 </style>
+<style id="pc-ledger-refinement">
+/* PC 매출내역만 변경. 기존 조회 및 거래 처리 함수 유지. */
+@media screen and (min-width:960px){
+ #app #page-ledger .page-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:14px;align-items:start;align-content:start;}
+ #app #page-ledger #ledgerDateFilter{grid-column:1/-1!important;grid-row:1;display:flex;align-items:center;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--line);padding:14px 16px!important;border-radius:8px!important;}
+ #app #ledgerDateFilter>div:first-child{margin:0!important;font-size:13px!important;color:var(--ink)!important;white-space:nowrap;}
+ #app #ledgerDateFilter .date-wrap{display:flex;align-items:center;flex:0 1 auto;gap:9px;padding:0!important;min-width:0;}
+ #app #ledgerDateFilter input[type=date]{flex:0 1 184px;width:184px;min-width:145px;height:40px;font-size:14px;font-weight:600;text-align:left;text-align-last:left;padding:8px 32px 8px 12px;border:1px solid #d6e0da;border-radius:6px;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2365766e' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") no-repeat right 11px center/17px;}
+ #app #ledgerDateFilter .date-wrap span{line-height:normal!important;}
+ #app #ledgerDateFilter>button{width:auto!important;min-width:84px;height:40px;padding:8px 19px!important;border:1px solid var(--green)!important;background:var(--green)!important;color:white!important;border-radius:6px!important;font-size:13px!important;}
+ #app #ledgerDateFilter>button:hover{background:#126348!important;}
+ #app #page-ledger #ledgerTabs{grid-column:1;grid-row:2;align-items:center;min-height:39px;}
+ #app #page-ledger #ledgerSearchWrap{grid-column:2!important;grid-row:2;justify-self:stretch;}
+ #app #page-ledger #ledgerSearch{height:39px;}
+ #app #page-ledger #ledgerSummary{grid-column:1!important;grid-row:3;}
+ #app #page-ledger #dailySummaryCard{grid-column:2!important;grid-row:3;}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard){border-radius:8px!important;overflow:hidden;}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:first-child{background:white!important;color:var(--ink)!important;padding:12px 15px!important;font-size:13px!important;letter-spacing:0!important;border-bottom:1px solid var(--line);}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2){border-top:0!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2)>div{padding:13px 11px!important;text-align:left!important;border-bottom:0!important;border-right:1px solid #edf0ee!important;min-width:0;}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2)>div:last-child{border-right:0!important;}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2)>div>div:first-child{color:var(--muted)!important;font-size:11px!important;}
+ #app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2)>div>div:last-child{font-size:clamp(13px,1.1vw,19px)!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+ #app #page-ledger #ledgerList{grid-column:1/-1;grid-row:4;}
+ #app #ledgerList>div:not(.empty-state){margin:0!important;background:white;border:1px solid var(--line);border-radius:8px!important;overflow:hidden;}
+ #app #ledgerList>div>div[onclick]{border-bottom:1px solid #edf0ee!important;}
+ #app #ledgerList>div>div[onclick]:last-child{border-bottom:0!important;}
+ #app #ledgerList>div>div[onclick]:hover{background:#f0f7f3;}
+ #app #ledgerList>div>div[onclick]:not(.sale-item){display:grid!important;grid-template-columns:86px minmax(0,1fr) minmax(120px,auto);gap:16px!important;padding:12px 17px!important;}
+ #app #ledgerList>div>div[onclick]:not(.sale-item)>div:last-child{justify-self:end;}
+ #app #ledgerList .sale-item{padding:13px 17px;border-bottom:1px solid #edf0ee;}
+ #app #ledgerList .sale-item:last-child{border-bottom:0;}
+ #app #page-ledger .page-body>div:last-child{height:0!important;grid-column:1/-1;grid-row:5;}
+ @media(max-width:1279px){#app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2){grid-template-columns:repeat(2,minmax(0,1fr))!important;}#app #page-ledger :is(#ledgerSummary,#dailySummaryCard)>div:nth-child(2)>div:nth-child(-n+2){border-bottom:1px solid #edf0ee!important;}}
+ @media(max-width:1050px){#app #page-ledger .page-body{display:flex;flex-direction:column;align-items:stretch;}#app #page-ledger .page-body>div{width:100%;}#app #ledgerDateFilter .date-wrap{flex-wrap:wrap;}#app #page-ledger #ledgerDateFilter{order:-2;}#app #page-ledger #ledgerTabs{order:-1;}}
+}
+</style>
 </head>
 <body>
 <!-- 로그인 화면 -->
@@ -567,7 +604,7 @@ button,input,select{font-family:inherit}button{transition:background .15s,color 
         </div>
       </div>
     </div>
-    <div style="margin:0 12px 14px;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);padding:14px;">
+    <div id="ledgerDateFilter" style="margin:0 12px 14px;background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);padding:14px;">
       <div style="font-size:12px;color:#888;font-weight:600;margin-bottom:8px;">조회 기간</div>
       <div class="date-wrap" style="padding:0 0 10px;">
         <input type="date" id="ledgerFrom" />
