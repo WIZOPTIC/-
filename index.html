@@ -967,7 +967,7 @@ button,input,select{font-family:inherit}button{transition:background .15s,color 
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, query, orderBy, onSnapshot, setDoc, getDoc, getDocs, where, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, query, orderBy, onSnapshot, setDoc, getDoc, getDocs, where, increment, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 // ====== 한국시간(KST) 날짜 헬퍼 ======
@@ -1850,6 +1850,26 @@ window.renderSessionSummary = function() {
 
 let transactionSaveInProgress = false;
 
+// 신규 거래와 미수금을 하나의 Firestore 트랜잭션으로 저장한다.
+// 재시도 시 UI나 입력값을 다시 읽지 않고, 동일한 문서 참조와 데이터를 사용한다.
+async function commitNewTransactions(clientId, entries, arChange) {
+  const clientRef=doc(db,'clients',clientId);
+  const writes=entries.map(data=>({ref:doc(collection(db,'sales')),data}));
+  return runTransaction(db,async tx=>{
+    const snap=await tx.get(clientRef);
+    if(!snap.exists()) throw new Error('거래처를 찾을 수 없습니다.');
+    const currentAr=snap.data().ar ?? 0;
+    if(typeof currentAr!=='number'||!Number.isFinite(currentAr)||!Number.isFinite(arChange)){
+      throw new Error('미수금 데이터가 올바르지 않습니다.');
+    }
+    const newAr=currentAr+arChange;
+    if(!Number.isFinite(newAr)) throw new Error('미수금 계산 오류');
+    writes.forEach(({ref,data})=>tx.set(ref,data));
+    tx.update(clientRef,{ar:newAr});
+    return newAr;
+  });
+}
+
 window.saveSession = async function() {
   if(transactionSaveInProgress) return;
   const clientId=document.getElementById('clientSelect').value;
@@ -1859,11 +1879,12 @@ window.saveSession = async function() {
   const hasSale=window.cart.length>0;
   const hasReturn=window.returnCart.length>0;
   const payAmt=parseInt(document.getElementById('salePaymentAmt').value)||0;
-  if(!hasSale&&!hasReturn&&!payAmt){showToast('등록할 내용이 없습니다','#888');return;}
+  if(!hasSale&&!hasReturn&&payAmt<=0){showToast('등록할 내용이 없습니다','#888');return;}
   const client=window.dbClients.find(c=>c.id===clientId);
   if(!client){showToast('거래처를 찾을 수 없습니다','#e53935');return;}
   const memo=(document.getElementById('saleMemo')?.value||'').trim();
   let arChange=0;
+  const entries=[];
   transactionSaveInProgress = true;
   try{
     showLoading(true);
@@ -1871,22 +1892,21 @@ window.saveSession = async function() {
       const total=window.cart.reduce((s,x)=>s+x.qty*x.price,0);
       const cost=window.cart.reduce((s,x)=>s+x.qty*(x.cost||0),0);
       const {supply,vat}=calcVat(total);
-      await addDoc(collection(db,'sales'),{clientId,clientName:client.name,date,timestamp:new Date().toISOString(),type:'sale',items:window.cart.map(x=>({...x})),total,supply,vat,cost,...(memo?{memo}:{})});
+      entries.push({clientId,clientName:client.name,date,timestamp:new Date().toISOString(),type:'sale',items:window.cart.map(x=>({...x})),total,supply,vat,cost,...(memo?{memo}:{})});
       arChange+=total;
     }
     if(hasReturn){
       const total=window.returnCart.reduce((s,x)=>s+x.qty*x.price,0);
       const cost=window.returnCart.reduce((s,x)=>s+x.qty*(x.cost||0),0);
       const {supply,vat}=calcVat(total);
-      await addDoc(collection(db,'sales'),{clientId,clientName:client.name,date,timestamp:new Date().toISOString(),type:'return',items:window.returnCart.map(x=>({...x})),total,supply,vat,cost,...(memo?{memo}:{})});
+      entries.push({clientId,clientName:client.name,date,timestamp:new Date().toISOString(),type:'return',items:window.returnCart.map(x=>({...x})),total,supply,vat,cost,...(memo?{memo}:{})});
       arChange-=total;
     }
     if(payAmt>0){
-      await addDoc(collection(db,'sales'),{clientId,clientName:client.name,date,timestamp:new Date().toISOString(),type:'payment',items:[],total:payAmt,supply:0,vat:0,cost:0,...(memo?{memo}:{})});
+      entries.push({clientId,clientName:client.name,date,timestamp:new Date().toISOString(),type:'payment',items:[],total:payAmt,supply:0,vat:0,cost:0,...(memo?{memo}:{})});
       arChange-=payAmt;
     }
-    const newAr=(client.ar||0)+arChange;
-    await updateDoc(doc(db,'clients',clientId),{ar:newAr});
+    const newAr=await commitNewTransactions(clientId,entries,arChange);
     window.salesRange={from:'',to:''};
     window.cart=[];window.returnCart=[];
     document.getElementById('salePaymentAmt').value='';
@@ -2780,13 +2800,11 @@ window.saveQuickPayment = async function(clientId) {
   transactionSaveInProgress = true;
   try {
     showLoading(true);
-    const saleId = `pay_${Date.now()}`;
-    await setDoc(doc(db,'sales',saleId),{
+    await commitNewTransactions(clientId,[{
       type:'payment', clientId, clientName:c.name,
       date, total:amt, memo, timestamp:new Date().toISOString(), items:[]
-    });
-    await updateDoc(doc(db,'clients',clientId),{ar: increment(-amt)});
-    c.ar = (c.ar||0) - amt;
+    }],-amt);
+    window.salesRange={from:'',to:''};
     closeModalDirect();
     showToast(`✅ ${c.name} 입금 ${fmt(amt)} 완료!`);
     renderAR();
@@ -3812,17 +3830,14 @@ window.savePayment = async function() {
   transactionSaveInProgress = true;
   try {
     showLoading(true);
-    const saleId = `pay_${Date.now()}`;
-    await setDoc(doc(db,'sales',saleId),{
+    const newAr=await commitNewTransactions(clientId,[{
       type:'payment', clientId, clientName:client.name,
       date, total:amt, memo, timestamp:new Date().toISOString(),
       items:[]
-    });
-    // 미수금 증감 방식
-    await updateDoc(doc(db,'clients',clientId),{ar: increment(-amt)});
-    client.ar = (client.ar||0) - amt;
-    document.getElementById('paymentArAmt').textContent = fmt(client.ar);
-    document.getElementById('paymentArAmt').style.color = client.ar > 0 ? '#e53935' : '#1D9E75';
+    }],-amt);
+    window.salesRange={from:'',to:''};
+    document.getElementById('paymentArAmt').textContent = fmt(newAr);
+    document.getElementById('paymentArAmt').style.color = newAr > 0 ? '#e53935' : '#1D9E75';
     document.getElementById('paymentAmt').value = '';
     document.getElementById('paymentMemo').value = '';
     document.getElementById('paymentPreview').style.display = 'none';
