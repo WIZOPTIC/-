@@ -2531,117 +2531,92 @@ window.printStatement = function() {
         const minus=r.isReturn?'-':'';
         const returnColor=r.isReturn?'color:#c62828;':'';
         html+=`<tr style="height:6mm;">
-          <td style="border:1px solid #000;padding:2px 4px;text-align:center;vertical-align:middle;font-size:7.5pt;white-space:nowrap;overflow:hidden;${returnColor}">${r.brand}</td>
-          <td style="border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;font-size:8pt;${returnColor}">${r.qty}</td>
-          <td style="border:1px solid #000;padding:2px 4px;text-align:right;vertical-align:middle;font-size:8pt;">${fmt(r.price)}</td>
-          <td style="border:1px solid #000;padding:2px 4px;text-align:right;vertical-align:middle;font-size:8pt;${returnColor}">${minus}${fmt(supply)}</td>
-          <td style="border:1px solid #000;padding:2px 4px;text-align:right;vertical-align:middle;font-size:8pt;${returnColor}">${minus}${fmt(vat)}</td>
-          <td style="border:1px solid #000;padding:2px 4px;text-align:right;vertical-align:middle;font-size:8pt;font-weight:700;${returnColor}">${minus}${fmt(r.total)}</td>
+          <td style="border:1px solid #bac7d2;padding:2px 4px;text-align:center;vertical-align:middle;font-size:9pt;white-space:nowrap;overflow:hidden;${returnColor}">${r.brand}</td>
+          <td style="border:1px solid #bac7d2;padding:2px 3px;text-align:center;vertical-align:middle;font-size:9pt;${returnColor}">${r.qty}</td>
+          <td style="border:1px solid #bac7d2;padding:2px 4px;text-align:right;vertical-align:middle;font-size:9pt;">${fmt(r.price)}</td>
+          <td style="border:1px solid #bac7d2;padding:2px 4px;text-align:right;vertical-align:middle;font-size:9pt;${returnColor}">${minus}${fmt(supply)}</td>
+          <td style="border:1px solid #bac7d2;padding:2px 4px;text-align:right;vertical-align:middle;font-size:9pt;${returnColor}">${minus}${fmt(vat)}</td>
+          <td style="border:1px solid #bac7d2;padding:2px 4px;text-align:right;vertical-align:middle;font-size:9pt;font-weight:700;${returnColor}">${minus}${fmt(r.total)}</td>
         </tr>`;
       } else {
         html+=`<tr style="height:6mm;">
-          <td style="border:1px solid #000;padding:0;">&nbsp;</td>
-          <td style="border:1px solid #000;padding:0;">&nbsp;</td>
-          <td style="border:1px solid #000;padding:0;">&nbsp;</td>
-          <td style="border:1px solid #000;padding:0;">&nbsp;</td>
-          <td style="border:1px solid #000;padding:0;">&nbsp;</td>
-          <td style="border:1px solid #000;padding:0;">&nbsp;</td>
+          <td style="border:1px solid #bac7d2;padding:0;">&nbsp;</td>
+          <td style="border:1px solid #bac7d2;padding:0;">&nbsp;</td>
+          <td style="border:1px solid #bac7d2;padding:0;">&nbsp;</td>
+          <td style="border:1px solid #bac7d2;padding:0;">&nbsp;</td>
+          <td style="border:1px solid #bac7d2;padding:0;">&nbsp;</td>
+          <td style="border:1px solid #bac7d2;padding:0;">&nbsp;</td>
         </tr>`;
       }
     }
     return html;
   };
 
+  // 거래명세표 최종 승인 디자인: 인쇄용 표현만 변경.
+  const dateMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date);
+  const displayDate = dateMatch ? `${dateMatch[1]}년 ${Number(dateMatch[2])}월 ${Number(dateMatch[3])}일` : date;
   const makeStmt = (copyLabel, stmtNo) => {
     const prevArAmt=prevAr;
     const paymentDisplay=dayPaymentTotal>0?fmt(dayPaymentTotal):'';
-    const isSupplier = copyLabel === '공급자';
-    const themeColor = '#1565C0';      // 파랑 (공급자/공급받는자 동일)
-    const themeBg    = '#e3f2fd';      // 연파랑
-    const themeLight = '#bbdefb';      // 테두리용
-    const L = `border:1px solid #333;padding:2px 3px;background:${themeBg};font-weight:600;text-align:center;vertical-align:middle;white-space:nowrap;font-size:7pt;color:${themeColor};`;
-    const V = `border:1px solid #333;padding:2px 4px;text-align:center;vertical-align:middle;font-size:8pt;overflow:hidden;white-space:nowrap;`;
-    const RH = 'height:6mm;';
+    const themeColor = '#174d80';
+    const themeBg = '#e8eff6';
+    const line = '#bac7d2';
+    const L = `border:1px solid ${line};padding:2px 3px;background:#edf2f6;font-weight:600;text-align:center;vertical-align:middle;white-space:nowrap;font-size:8.5pt;color:#526c83;`;
+    const V = `border:1px solid ${line};padding:2px 3px;text-align:center;vertical-align:middle;font-size:9pt;white-space:nowrap;color:#25313c;`;
+    const RH = 'height:7mm;';
+    const H = `background:${themeBg};border:1px solid ${line};padding:2px 3px;text-align:center;white-space:nowrap;color:#26567f;font-size:9pt;`;
+    const T = `border:1px solid ${line};background:${themeBg};padding:2px 5px;text-align:right;font-weight:600;color:#25313c;`;
+    const F = `border:1px solid ${line};padding:2px 4mm;font-size:9pt;`;
+    const label = (value, color, weight) => `<span style="display:inline-flex;width:3em;justify-content:space-between;color:${color};font-weight:${weight};">${[...value].map(ch=>`<span>${ch}</span>`).join('')}</span>`;
+    const footerRow = (name, amount, amountColor, bold, last=false, extra='') => `<tr style="height:6mm;"><td style="${F}background:${last?themeBg:'#fff'};white-space:nowrap;"><div style="display:flex;justify-content:space-between;align-items:center;gap:2mm;">${label(name,last?themeColor:'#65778a',last?700:400)}${extra?`<span style="color:#1976D2;font-size:8pt;margin-right:auto;">${extra}</span>`:''}<span style="text-align:right;color:${amountColor};font-weight:${bold};font-size:10pt;">${amount}</span></div></td></tr>`;
     return `
-    <div style="width:100%;height:140mm;padding:4mm 4mm 3mm;box-sizing:border-box;overflow:hidden;border-left:4px solid ${themeColor};">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.8mm;">
-          <div>
-            <div style="font-size:7.5pt;color:#555;">전표번호: <strong>${stmtNo}</strong></div>
-            <div style="font-size:8pt;color:#000;margin-top:0.3mm;">Date : ${date}</div>
-          </div>
-          <div style="border:2px solid ${themeColor};padding:1px 7px;font-size:8pt;font-weight:700;color:${themeColor};background:${themeBg};">${copyLabel}</div>
+    <div style="width:100%;height:140mm;padding:4mm 5mm 3mm;box-sizing:border-box;background:#fff;color:#25313c;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact;">
+      <div style="height:100%;border:1px solid #d5dde4;padding:3mm 4mm;box-sizing:border-box;">
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:2mm;min-height:12mm;border-bottom:2px solid ${themeColor};padding-bottom:3mm;">
+          <div style="font-size:12pt;font-weight:600;color:#34495e;white-space:nowrap;">${displayDate}</div>
+          <div style="font-size:19pt;font-weight:700;letter-spacing:0.18em;color:${themeColor};white-space:nowrap;text-align:center;">거래명세표</div>
+          <div style="text-align:right;white-space:nowrap;"><span style="display:inline-block;border:1px solid #a6b9ce;padding:1px 6px;border-radius:2px;font-size:8pt;color:#23588e;background:#edf3f9;">${copyLabel}</span><div style="font-size:7pt;color:#63717e;margin-top:1mm;">전표번호: ${stmtNo}</div></div>
         </div>
-      <div style="text-align:center;font-size:13pt;font-weight:700;letter-spacing:4px;margin-bottom:1mm;padding-bottom:0.5mm;">
-        <span style="border-bottom:2px solid ${themeColor};padding:0 10mm 0.5mm;color:${themeColor};">거 래 명 세 표</span>
+        <div style="font-size:12pt;margin:2mm 0 2.5mm;color:#222b34;"><strong>${client.name}</strong> <span style="font-size:9pt;color:#66717c;">귀하</span></div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:3mm;table-layout:fixed;">
+          <colgroup><col style="width:10%"><col style="width:16.25%"><col style="width:5.625%"><col style="width:30.625%"><col style="width:7.5%"><col style="width:11.25%"><col style="width:7.5%"><col style="width:11.25%"></colgroup>
+          <tr style="${RH}">
+            <td style="${L}">사업자번호</td><td style="${V}">${ci.biz||''}</td>
+            <td style="${L}">상호</td><td style="${V}">${ci.company||''}</td>
+            <td style="${L}">대표자</td><td colspan="3" style="${V}">${ci.ceo||''}</td>
+          </tr>
+          <tr style="${RH}">
+            <td style="${L}">전화번호</td><td style="${V}">${ci.tel||''}</td>
+            <td style="${L}">주소</td><td style="${V}font-size:8pt;">${ci.addr||''}</td>
+            <td style="${L}">업태</td><td style="${V}">${ci.bizType||''}</td>
+            <td style="${L}">종목</td><td style="${V}">${ci.bizItem||''}</td>
+          </tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:2.5mm;font-size:9pt;table-layout:fixed;color:#25313c;">
+          <colgroup><col style="width:26.6%"><col style="width:9.3%"><col style="width:15.7%"><col style="width:18.3%"><col style="width:13.6%"><col style="width:16.5%"></colgroup>
+          <thead><tr style="${RH}">${['품목','수량','단가','공급가액','세액','합계'].map(name=>`<th style="${H}">${name}</th>`).join('')}</tr></thead>
+          <tbody>${makeRowsHtml()}</tbody>
+          <tfoot><tr style="${RH}">
+            <td colspan="3" style="${T}text-align:center;color:#26567f;">합&nbsp;계</td>
+            <td style="${T}">${fmt(totalSupply)}</td><td style="${T}">${fmt(totalVat)}</td><td style="${T}font-weight:700;">${fmt(grandTotal)}</td>
+          </tr></tfoot>
+        </table>
+        <div style="display:flex;align-items:stretch;gap:3mm;">
+          <div style="flex:0 0 41.67%;border:1px solid ${line};padding:2mm 3mm;display:flex;flex-direction:column;justify-content:space-between;font-size:9pt;color:#647383;"><span>인수자 확인</span><span style="text-align:right;">(인)</span></div>
+          <table style="flex:1;min-width:0;border-collapse:collapse;table-layout:fixed;">
+            ${footerRow('전잔금',fmtAR(prevArAmt),prevArAmt<0?'#1565C0':'#25313c',700)}
+            ${footerRow('합계',fmt(grandTotal),'#25313c',700)}
+            ${footerRow('입금',paymentDisplay,'#1565C0',dayPaymentTotal>0?700:400)}
+            ${footerRow('잔금',fmtAR(janggeum),janggeum<0?'#1565C0':'#c62828',700,true,janggeum<0?'(선입금)':'')}
+          </table>
+        </div>
       </div>
-      <div style="font-size:9pt;margin-bottom:0.8mm;"><strong>${client.name}</strong> 귀하</div>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:1mm;table-layout:fixed;border:1px solid #333;">
-        <colgroup><col style="width:13%"><col style="width:20%"><col style="width:8%"><col style="width:18%"><col style="width:9%"><col style="width:32%"></colgroup>
-        <tr style="${RH}">
-          <td style="${L}">사업자번호</td><td style="${V}">${ci.biz||''}</td>
-          <td style="${L}">상호</td><td style="${V}">${ci.company||''}</td>
-          <td style="${L}">대표자</td><td style="${V}">${ci.ceo||''}</td>
-        </tr>
-        <tr style="${RH}">
-          <td style="${L}">전화번호</td><td style="${V}">${ci.tel||''}</td>
-          <td style="${L}">업태</td><td style="${V}">${ci.bizType||''}</td>
-          <td style="${L}">종목</td><td style="${V}">${ci.bizItem||''}</td>
-        </tr>
-        <tr style="${RH}">
-          <td style="${L}">주&nbsp;&nbsp;&nbsp;소</td>
-          <td colspan="5" style="border:1px solid #333;padding:2px 4px 2px 8px;text-align:left;vertical-align:middle;font-size:8pt;">${ci.addr||''}</td>
-        </tr>
-      </table>
-      <table style="width:100%;border-collapse:collapse;margin-bottom:1mm;font-size:8pt;border:1px solid #333;">
-        <thead>
-          <tr style="${RH}">
-            <th style="background:${themeBg};border:1px solid #333;padding:2px 3px;text-align:center;width:26%;white-space:nowrap;color:${themeColor};">품&nbsp;&nbsp;목</th>
-            <th style="background:${themeBg};border:1px solid #333;padding:2px 3px;text-align:center;width:8%;color:${themeColor};">수량</th>
-            <th style="background:${themeBg};border:1px solid #333;padding:2px 3px;text-align:center;width:15%;color:${themeColor};">단&nbsp;가</th>
-            <th style="background:${themeBg};border:1px solid #333;padding:2px 3px;text-align:center;width:18%;color:${themeColor};">공급가액</th>
-            <th style="background:${themeBg};border:1px solid #333;padding:2px 3px;text-align:center;width:13%;color:${themeColor};">세&nbsp;액</th>
-            <th style="background:${themeBg};border:1px solid #333;padding:2px 3px;text-align:center;width:20%;color:${themeColor};">합&nbsp;계</th>
-          </tr>
-        </thead>
-        <tbody>${makeRowsHtml()}</tbody>
-        <tfoot>
-          <tr style="${RH}">
-            <td colspan="3" style="border:1px solid #333;padding:2px 4px;background:${themeBg};font-weight:700;text-align:center;color:${themeColor};">합&nbsp;&nbsp;계</td>
-            <td style="border:1px solid #333;padding:2px 4px;text-align:right;font-weight:700;">${fmt(totalSupply)}</td>
-            <td style="border:1px solid #333;padding:2px 4px;text-align:right;font-weight:700;">${fmt(totalVat)}</td>
-            <td style="border:1px solid #333;padding:2px 4px;text-align:right;font-weight:700;">${fmt(grandTotal)}</td>
-          </tr>
-        </tfoot>
-      </table>
-      <table style="width:100%;border-collapse:collapse;font-size:8pt;border:1px solid #333;">
-        <tr style="${RH}">
-          <td rowspan="4" style="border:1px solid #333;padding:2px 6px;width:42%;vertical-align:middle;font-size:9pt;">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px;">
-              <span>인수자확인</span><span style="margin-left:auto;">인)</span>
-            </div>
-          </td>
-          <td style="border:1px solid #333;padding:2px 5px;background:${themeBg};text-align:center;font-weight:600;white-space:nowrap;width:50px;color:${themeColor};">전 잔 금</td>
-          <td style="border:1px solid #333;padding:2px 5px;text-align:right;width:85px;${prevArAmt<0?'color:#1565C0;':''}">${fmtAR(prevArAmt)}</td>
-        </tr>
-        <tr style="${RH}">
-          <td style="border:1px solid #333;padding:2px 5px;background:${themeBg};text-align:center;font-weight:600;white-space:nowrap;color:${themeColor};">합&nbsp;&nbsp;&nbsp;계</td>
-          <td style="border:1px solid #333;padding:2px 5px;text-align:right;">${fmt(grandTotal)}</td>
-        </tr>
-        <tr style="${RH}">
-          <td style="border:1px solid #333;padding:2px 5px;background:${themeBg};text-align:center;font-weight:600;white-space:nowrap;color:${themeColor};">입&nbsp;&nbsp;&nbsp;금</td>
-          <td style="border:1px solid #333;padding:2px 5px;text-align:right;color:#1565C0;font-weight:${dayPaymentTotal>0?'700':'400'};">${paymentDisplay}</td>
-        </tr>
-        <tr style="${RH}">
-          <td style="border:1px solid #333;padding:2px 5px;background:${themeBg};text-align:center;font-weight:700;white-space:nowrap;color:${janggeum<0?'#1565C0':'#c62828'};">잔&nbsp;&nbsp;&nbsp;금${janggeum<0?'(선입금)':''}</td>
-          <td style="border:1px solid #333;padding:2px 5px;text-align:right;font-weight:700;color:${janggeum<0?'#1565C0':'#c62828'};">${fmtAR(janggeum)}</td>
-        </tr>
-      </table>
     </div>`;
   };
 
   const stmtContent =
     makeStmt('공급자', stmtNo) +
-    `<div style="border-top:1px dashed #000;margin:3mm 5mm;"></div>` +
+    `<div style="border-top:1px dashed #bac7d2;margin:3mm 5mm;"></div>` +
     makeStmt('공급받는자', stmtNo);
 
   const appEl = document.getElementById('app');
