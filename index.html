@@ -1848,7 +1848,10 @@ window.renderSessionSummary = function() {
     `<div style="display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.15);padding-top:8px;margin-top:4px;font-size:15px;"><span style="color:#fff;font-weight:700;">미수금 변동</span><span style="color:${arColor};font-weight:700;">${arSign}${fmt(Math.abs(arChange))}</span></div>`;
 };
 
+let transactionSaveInProgress = false;
+
 window.saveSession = async function() {
+  if(transactionSaveInProgress) return;
   const clientId=document.getElementById('clientSelect').value;
   const date=document.getElementById('saleDate').value;
   if(!clientId){showToast('거래처를 선택해주세요','#e53935');return;}
@@ -1860,9 +1863,10 @@ window.saveSession = async function() {
   const client=window.dbClients.find(c=>c.id===clientId);
   if(!client){showToast('거래처를 찾을 수 없습니다','#e53935');return;}
   const memo=(document.getElementById('saleMemo')?.value||'').trim();
-  showLoading(true);
   let arChange=0;
+  transactionSaveInProgress = true;
   try{
+    showLoading(true);
     if(hasSale){
       const total=window.cart.reduce((s,x)=>s+x.qty*x.price,0);
       const cost=window.cart.reduce((s,x)=>s+x.qty*(x.cost||0),0);
@@ -1899,7 +1903,10 @@ window.saveSession = async function() {
     showToast(`✅ ${parts.join('+')} 저장 완료!  미수금: ${newMisu}`,'#1D9E75');
     setTimeout(()=>{const b=document.getElementById('barcodeInput');if(b)b.focus();},200);
   }catch(e){console.error(e);showToast('저장 오류: '+e.message,'#e53935');}
-  showLoading(false);
+  finally {
+    transactionSaveInProgress = false;
+    showLoading(false);
+  }
 };
 
 window.clearSession = function() {
@@ -2761,6 +2768,7 @@ window.updateQPPreview = function(clientId) {
 };
 
 window.saveQuickPayment = async function(clientId) {
+  if(transactionSaveInProgress) return;
   const c = window.dbClients.find(x=>x.id===clientId);
   if(!c) return;
   const amtRaw = (document.getElementById('qpAmt').value||'').replace(/[^0-9]/g,'');
@@ -2769,8 +2777,9 @@ window.saveQuickPayment = async function(clientId) {
   const memo = document.getElementById('qpMemo').value.trim();
   if(!amt || amt <= 0){ alert('입금액을 입력해주세요.'); return; }
   if(!date){ alert('날짜를 선택해주세요.'); return; }
-  showLoading(true);
+  transactionSaveInProgress = true;
   try {
+    showLoading(true);
     const saleId = `pay_${Date.now()}`;
     await setDoc(doc(db,'sales',saleId),{
       type:'payment', clientId, clientName:c.name,
@@ -2782,7 +2791,10 @@ window.saveQuickPayment = async function(clientId) {
     showToast(`✅ ${c.name} 입금 ${fmt(amt)} 완료!`);
     renderAR();
   } catch(e){ alert('오류: '+e.message); }
-  showLoading(false);
+  finally {
+    transactionSaveInProgress = false;
+    showLoading(false);
+  }
 };
 
 // ===== 경고음 =====
@@ -3786,6 +3798,7 @@ window.updatePaymentPreview = function() {
 };
 
 window.savePayment = async function() {
+  if(transactionSaveInProgress) return;
   const clientId = document.getElementById('paymentClientId').value;
   const client = window.dbClients.find(c=>c.id===clientId);
   const amtEl = document.getElementById('paymentAmt');
@@ -3796,8 +3809,9 @@ window.savePayment = async function() {
   if(!clientId || !client) { alert('거래처를 선택해주세요.'); return; }
   if(!amt || amt <= 0) { alert('입금액을 입력해주세요.'); return; }
   if(!date) { alert('날짜를 선택해주세요.'); return; }
-  showLoading(true);
+  transactionSaveInProgress = true;
   try {
+    showLoading(true);
     const saleId = `pay_${Date.now()}`;
     await setDoc(doc(db,'sales',saleId),{
       type:'payment', clientId, clientName:client.name,
@@ -3815,7 +3829,10 @@ window.savePayment = async function() {
     showToast(`✅ 입금 ${fmt(amt)} 등록 완료!`);
     renderPaymentHistory();
   } catch(e) { alert('오류: '+e.message); }
-  showLoading(false);
+  finally {
+    transactionSaveInProgress = false;
+    showLoading(false);
+  }
 };
 
 // ===== 매출내역 수정 =====
@@ -4127,7 +4144,7 @@ async function buildBackupWorkbook() {
   const wb = XLSX.utils.book_new();
 
   const clientRows=[['거래처명','도시','사업자번호','대표자','전화','휴대폰','주소','이메일','초기미수금','현재미수금']];
-  clients.forEach(c=>clientRows.push([c.name||'',c.city||'',c.biz||'',c.ceo||'',c.tel||'',c.mobile||'',c.addr||'',c.email||'',c.arInit||0,c.ar||0]));
+  clients.forEach(c=>clientRows.push([c.name||'',c.city||'',c.bizNo??c.biz??'',c.ceo||'',c.phone??c.tel??'',c.mobile||'',c.address??c.addr??'',c.email||'',c.arInit||0,c.ar||0]));
   const wsClients=XLSX.utils.aoa_to_sheet(clientRows);
   wsClients['!cols']=[{wch:16},{wch:8},{wch:14},{wch:10},{wch:14},{wch:14},{wch:30},{wch:20},{wch:12},{wch:12}];
   XLSX.utils.book_append_sheet(wb,wsClients,'거래처');
@@ -4207,8 +4224,8 @@ window.downloadClientData = function() {
   const wb = XLSX.utils.book_new();
   const rows = [['거래처명*','도시','사업자번호','대표자','전화','휴대폰','주소','이메일','초기미수금']];
   clients.forEach(c => rows.push([
-    c.name||'', c.city||'', c.biz||'', c.ceo||'',
-    c.tel||'', c.mobile||'', c.addr||'', c.email||'',
+    c.name||'', c.city||'', c.bizNo??c.biz??'', c.ceo||'',
+    c.phone??c.tel??'', c.mobile||'', c.address??c.addr??'', c.email||'',
     c.arInit||0
   ]));
   const ws = XLSX.utils.aoa_to_sheet(rows);
